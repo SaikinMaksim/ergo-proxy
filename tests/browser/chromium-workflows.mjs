@@ -100,8 +100,16 @@ describe('Chromium with the live bridge and fixture CLI', () => {
       await page.locator(input).fill('request permission');
       await page.locator('[aria-label="Send message"]').tap();
       await page.locator(changesTab).tap();
-      await anchor.scrollIntoViewIfNeeded();
-      await anchor.focus();
+      // Changes briefly shows cached lines with a disabled Refresh button.
+      // Its completed fetch replaces every gutter, including the cached target.
+      await page.waitForFunction(selector => {
+        const review = document.querySelector('.rv-review-page');
+        const target = review?.querySelector(selector);
+        if (!target || !review.querySelector('.rv-refresh:enabled')) return false;
+        target.scrollIntoView({block: 'center', behavior: 'instant'});
+        target.focus({preventScroll: true});
+        return document.activeElement === target && review.scrollTop > 0;
+      }, line(43));
     } finally { release(); }
     const request = page.getByRole('button', {name: 'Review request'});
     await request.waitFor();
@@ -123,7 +131,8 @@ describe('Chromium with the live bridge and fixture CLI', () => {
     assert.deepEqual(posts, [{id, allow: true}]);
     assert.equal(await request.isVisible(), false);
     await card.locator('[data-action="back-to-changes"]').press('Enter');
-    await page.waitForFunction(selector => document.activeElement.matches(selector), line(43));
+    await page.waitForFunction(selector => document.activeElement.matches(selector) &&
+      !!document.querySelector('.rv-review-page .rv-refresh:enabled'), line(43));
     assert.equal(await page.locator('.rv-file-select').inputValue(), reviewFile);
     assert.equal(await page.locator('.rv-review-page').evaluate(el => el.scrollTop), offset);
   });
