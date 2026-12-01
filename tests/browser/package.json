@@ -1,0 +1,13 @@
+{
+  "name": "ergo-proxy-file-ui-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "test:chromium": "node --test --test-concurrency=1 run-chromium.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4",
+    "playwright-core": "1.63.0"
+  }
+}

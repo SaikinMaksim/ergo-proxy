@@ -1,0 +1,4 @@
+tests/fixtures/git-latin1.txt binary
+tests/browser/fixtures/* binary
+*.command text eol=lf
+*.sh text eol=lf

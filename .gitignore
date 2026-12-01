@@ -1,0 +1,7 @@
+node_modules/
+outputs/
+work/
+.DS_Store
+.env
+.env.*
+*.log

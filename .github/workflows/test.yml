@@ -1,0 +1,56 @@
+name: Test Ergo Proxy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Bridge and browser logic (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm --prefix tests/browser ci
+      - run: npm test
+      - run: npm --prefix tests/browser test
+      - run: npm run preview:build
+      - run: cmp outputs/ergo-proxy-preview.html downloads/ergo-proxy.html
+  chromium:
+    name: Native Chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: tests/browser
+      - run: npx --no-install playwright-core install --with-deps chromium
+        working-directory: tests/browser
+      - run: npm --prefix tests/browser run test:chromium
+  mac:
+    name: Mac launcher and universal app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/mac-launcher.test.mjs
+      - run: scripts/build-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ergo-proxy-macos
+          path: outputs/*-macos.zip
+          if-no-files-found: error
